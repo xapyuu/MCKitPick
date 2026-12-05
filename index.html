@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCKitPick — Tournament Mode Draft</title>
+<style>
+  :root {
+    --bg-base: #07090e;
+    --glass-bg: rgba(255, 255, 255, 0.045);
+    --glass-bg-hover: rgba(255, 255, 255, 0.08);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --glass-highlight: rgba(255, 255, 255, 0.22);
+    --text-main: #f4f6fb;
+    --text-muted: #8b95a5;
+    --accent-blue: #3b82f6;
+    --accent-cyan: #06b6d4;
+    --accent-red: #ef4444;
+    --accent-emerald: #10b981;
+    --accent-amber: #f59e0b;
+    --radius-lg: 22px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-base);
+    color: var(--text-main);
+    min-height: 100vh;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+
+  /* Animated Floating Background Orbs */
+  .bg-orbs {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(95px);
+    opacity: 0.42;
+    animation: floatOrb 18s infinite ease-in-out alternate;
+  }
+
+  .orb-1 {
+    width: 440px;
+    height: 440px;
+    background: radial-gradient(circle, #2563eb, #1d4ed8);
+    top: -10%;
+    left: -8%;
+    animation-duration: 20s;
+  }
+
+  .orb-2 {
+    width: 390px;
+    height: 390px;
+    background: radial-gradient(circle, #0891b2, #0e7490);
+    bottom: -10%;
+    right: -6%;
+    animation-duration: 24s;
+    animation-delay: -5s;
+  }
+
+  .orb-3 {
+    width: 320px;
+    height: 320px;
+    background: radial-gradient(circle, #6366f1, #4338ca);
+    top: 42%;
+    left: 48%;
+    transform: translate(-50%, -50%);
+    opacity: 0.24;
+    animation-duration: 28s;
+    animation-delay: -10s;
+  }
+
+  @keyframes floatOrb {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(45px, -35px) scale(1.08); }
+    100% { transform: translate(-35px, 40px) scale(0.95); }
+  }
+
+  /* Liquid Glass Surface */
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      0 20px 50px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 var(--glass-highlight);
+  }
+
+  /* Top Navigation Bar */
+  header {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 1120px;
+    padding: 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(59,130,246,0.35), rgba(6,182,212,0.35));
+    border: 1px solid rgba(255,255,255,0.25);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: -0.5px;
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.3);
+  }
+
+  .brand-name {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    background: linear-gradient(180deg, #ffffff 0%, #b8c4d9 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .pill-btn {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    color: var(--text-main);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(16px);
+  }
+
+  .pill-btn:hover {
+    background: var(--glass-bg-hover);
+    border-color: var(--glass-highlight);
+    transform: translateY(-1px);
+  }
+
+  /* Main Container */
+  main {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 1120px;
+    padding: 12px 24px 60px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .view {
+    width: 100%;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .view.active {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Landing Screen */
+  .hero-card {
+    max-width: 560px;
+    margin: 36px auto 0;
+    padding: 36px;
+    border-radius: var(--radius-lg);
+    text-align: center;
+  }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #93c5fd;
+    background: rgba(59, 130, 246, 0.14);
+    border: 1px solid rgba(59, 130, 246, 0.28);
+    margin-bottom: 16px;
+  }
+
+  .hero-title {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.7px;
+    margin-bottom: 10px;
+  }
+
+  .hero-sub {
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 1.5;
+    margin-bottom: 28px;
+  }
+
+  .action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .btn-primary, .btn-secondary, .btn-danger, .btn-ghost {
+    padding: 13px 18px;
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(59,130,246,0.85), rgba(37,99,235,0.9));
+    border-color: rgba(147,197,253,0.4);
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.32), inset 0 1px 0 rgba(255,255,255,0.35);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 28px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255,255,255,0.45);
+  }
+
+  .btn-secondary {
+    background: rgba(255,255,255,0.06);
+    border-color: var(--glass-border);
+    color: var(--text-main);
+  }
+
+  .btn-secondary:hover {
+    background: rgba(255,255,255,0.11);
+    border-color: var(--glass-highlight);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border-color: var(--glass-border);
+    color: var(--text-muted);
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+
+  .btn-ghost:hover {
+    color: var(--text-main);
+    background: rgba(255,255,255,0.05);
+  }
+
+  .join-box {
+    border-top: 1px solid var(--glass-border);
+    padding-top: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  input[type="text"], select {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
+    color: var(--text-main);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus, select:focus {
+    border-color: var(--accent-blue);
+  }
+
+  .role-selector {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .role-chip {
+    padding: 9px 10px;
+    border-radius: var(--radius-sm);
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--glass-border);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s;
+  }
+
+  .role-chip.active {
+    background: rgba(59, 130, 246, 0.18);
+    border-color: rgba(59, 130, 246, 0.55);
+    color: #fff;
+  }
+
+  /* Setup & Mode Pool Editor */
+  .setup-card {
+    max-width: 780px;
+    margin: 16px auto 0;
+    padding: 30px;
+    border-radius: var(--radius-lg);
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .mode-pool-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .add-mode-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .mode-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 26px;
+    min-height: 46px;
+    padding: 14px;
+    border-radius: var(--radius-md);
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .mode-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.14);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .mode-tag.custom-badge {
+    border-color: rgba(6, 182, 212, 0.45);
+    background: rgba(6, 182, 212, 0.12);
+  }
+
+  .remove-mode-btn {
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: #cbd5e1;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-grid;
+    place-items: center;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .remove-mode-btn:hover {
+    background: var(--accent-red);
+    color: #fff;
+  }
+
+  /* Lobby & Draft Arena */
+  .top-lobby-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 22px;
+    border-radius: var(--radius-lg);
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .code-display {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .code-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    background: rgba(59, 130, 246, 0.16);
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    color: #93c5fd;
+    cursor: pointer;
+  }
+
+  .role-badge {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid var(--glass-border);
+  }
+
+  .role-badge.spectator {
+    background: rgba(245, 158, 11, 0.15);
+    border-color: rgba(245, 158, 11, 0.4);
+    color: #fcd34d;
+  }
+
+  .teams-banner {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .team-box {
+    padding: 18px 22px;
+    border-radius: var(--radius-lg);
+    transition: all 0.25s ease;
+    position: relative;
+  }
+
+  .team-box.active-turn {
+    border-color: rgba(59, 130, 246, 0.7);
+    box-shadow: 0 0 30px rgba(59, 130, 246, 0.2), inset 0 1px 0 rgba(255,255,255,0.3);
+  }
+
+  .team-box.team-b.active-turn {
+    border-color: rgba(6, 182, 212, 0.7);
+    box-shadow: 0 0 30px rgba(6, 182, 212, 0.2), inset 0 1px 0 rgba(255,255,255,0.3);
+  }
+
+  .team-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .team-name {
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .turn-indicator {
+    text-align: center;
+    padding: 12px 20px;
+    border-radius: var(--radius-md);
+    min-width: 210px;
+  }
+
+  .turn-phase {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #93c5fd;
+    margin-bottom: 4px;
+  }
+
+  .turn-actor {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  /* Mode Cards Grid */
+  .modes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .mode-card {
+    padding: 20px;
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(18px);
+    transition: all 0.22s ease;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 118px;
+  }
+
+  .mode-card.selectable:hover {
+    transform: translateY(-3px);
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+
+  .mode-card.disabled {
+    cursor: default;
+  }
+
+  .mode-card.banned {
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.35);
+    opacity: 0.62;
+  }
+
+  .mode-card.picked {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.5);
+  }
+
+  .mode-card.decider {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.55);
+  }
+
+  .mode-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .mode-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+
+  .mode-tag-pill {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    color: var(--text-muted);
+  }
+
+  .mode-status-bar {
+    margin-top: 14px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .status-banned { color: #fca5a5; }
+  .status-picked { color: #6ee7b7; }
+  .status-decider { color: #fcd34d; }
+  .status-open { color: var(--text-muted); }
+
+  /* Draft Log & Summary */
+  .bottom-panels {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 16px;
+  }
+
+  .panel-card {
+    padding: 20px;
+    border-radius: var(--radius-lg);
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 210px;
+    overflow-y: auto;
+  }
+
+  .log-item {
+    font-size: 13px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(255,255,255,0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 100;
+    padding: 12px 18px;
+    border-radius: var(--radius-md);
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(16px);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: all 0.25s ease;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (max-width: 768px) {
+    .action-grid, .form-grid, .teams-banner, .bottom-panels {
+      grid-template-columns: 1fr;
+    }
+    .hero-card { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-orbs">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<header>
+  <div class="brand" onclick="goHome()">
+    <div class="brand-mark">MK</div>
+    <span class="brand-name">MCKitPick</span>
+  </div>
+  <div class="header-controls">
+    <button class="pill-btn" id="soundToggleBtn" onclick="toggleSound()">Sound: ON</button>
+    <button class="pill-btn" id="langToggleBtn" onclick="toggleLang()">EN / RU</button>
+  </div>
+</header>
+
+<main>
+  <!-- HOME VIEW -->
+  <section id="view-home" class="view active">
+    <div class="hero-card glass">
+      <div class="hero-badge" data-i18n="heroBadge">1.9+ Competitive Mode Veto</div>
+      <h1 class="hero-title" data-i18n="heroTitle">Tournament Mode Draft</h1>
+      <p class="hero-sub" data-i18n="heroSub">Create a custom mode pool, share the room code with captains or spectators, and run clean Bo1, Bo3, or Bo5 drafts.</p>
+
+      <div class="action-grid">
+        <button class="btn-primary" onclick="openSetup()" data-i18n="createLobbyBtn">Create Lobby</button>
+        <button class="btn-secondary" onclick="quickDemo()" data-i18n="quickPracticeBtn">Instant Local Draft</button>
+      </div>
+
+      <div class="join-box">
+        <div class="field-label" style="text-align:left;" data-i18n="joinAsLabel">Join existing lobby as</div>
+        <div class="role-selector" id="joinRoleSelector">
+          <div class="role-chip active" data-role="A" onclick="selectJoinRole('A')" data-i18n="roleTeamA">Team A</div>
+          <div class="role-chip" data-role="B" onclick="selectJoinRole('B')" data-i18n="roleTeamB">Team B</div>
+          <div class="role-chip" data-role="SPECTATOR" onclick="selectJoinRole('SPECTATOR')" data-i18n="roleSpectator">Spectator</div>
+        </div>
+        <div class="input-row">
+          <input type="text" id="joinCodeInput" maxlength="6" placeholder="ROOM CODE (e.g. X7K9P2)" style="text-transform:uppercase; font-weight:700; letter-spacing:1.5px;">
+          <button class="btn-primary" style="white-space:nowrap;" onclick="joinRoom()" data-i18n="joinBtn">Join</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETUP VIEW -->
+  <section id="view-setup" class="view">
+    <div class="setup-card glass">
+      <div class="section-header">
+        <h2 class="section-title" data-i18n="setupTitle">Configure Tournament Lobby</h2>
+        <button class="btn-ghost" onclick="goHome()" data-i18n="backBtn">Back</button>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label class="field-label" data-i18n="teamAInputLabel">Team / Player A</label>
+          <input type="text" id="teamAInput" value="Team Alpha" maxlength="20">
+        </div>
+        <div>
+          <label class="field-label" data-i18n="teamBInputLabel">Team / Player B</label>
+          <input type="text" id="teamBInput" value="Team Omega" maxlength="20">
+        </div>
+        <div>
+          <label class="field-label" data-i18n="formatLabel">Series Format</label>
+          <select id="formatSelect">
+            <option value="BO1">Best of 1 (Ban to 1)</option>
+            <option value="BO3" selected>Best of 3 (Ban / Pick / Decider)</option>
+            <option value="BO5">Best of 5 (Ban / Pick / Decider)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+        <div>
+          <label class="field-label" data-i18n="creatorRoleLabel">Your Role in Lobby</label>
+          <select id="creatorRoleSelect">
+            <option value="SPECTATOR" data-i18n="creatorSpectatorOpt">Spectator / Organizer (Watch only)</option>
+            <option value="HOST_BOTH" data-i18n="creatorHostBothOpt">Host Control (Click for both teams)</option>
+            <option value="A" data-i18n="creatorTeamAOpt">Captain — Team A</option>
+            <option value="B" data-i18n="creatorTeamBOpt">Captain — Team B</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" data-i18n="firstTurnLabel">First Action</label>
+          <select id="firstTurnSelect">
+            <option value="A" data-i18n="teamAFirstOpt">Team A starts</option>
+            <option value="B" data-i18n="teamBFirstOpt">Team B starts</option>
+            <option value="COIN" data-i18n="coinFlipOpt">Random Coin Flip</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mode-pool-header">
+        <span class="field-label" style="margin:0;" data-i18n="modePoolLabel">Active Modes Pool (Classic Default + Custom)</span>
+        <button class="btn-ghost" onclick="resetDefaultModes()" data-i18n="resetDefaultsBtn">Restore Classic Modes</button>
+      </div>
+
+      <div class="add-mode-bar">
+        <input type="text" id="newModeInput" maxlength="24" placeholder="Add custom mode name (e.g. Spear, Mace, Bridge)..." onkeydown="if(event.key==='Enter') addCustomMode()">
+        <button class="btn-secondary" style="white-space:nowrap;" onclick="addCustomMode()" data-i18n="addModeBtn">+ Add Mode</button>
+      </div>
+
+      <div class="mode-tags" id="setupModeTags"></div>
+
+      <button class="btn-primary" style="width:100%; padding:15px;" onclick="createLobby()" data-i18n="launchLobbyBtn">Create & Open Lobby</button>
+    </div>
+  </section>
+
+  <!-- LOBBY / DRAFT VIEW -->
+  <section id="view-lobby" class="view">
+    <div class="top-lobby-bar glass">
+      <div class="code-display">
+        <span class="field-label" style="margin:0;" data-i18n="roomCodeLabel">ROOM CODE:</span>
+        <span class="code-pill" id="lobbyCodeDisplay" onclick="copyRoomCode()" title="Click to copy">------</span>
+        <button class="btn-ghost" onclick="copyRoomCode()" data-i18n="copyBtn">Copy</button>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span class="role-badge" id="currentRoleBadge">Spectator</span>
+        <select id="switchRoleLive" style="width:auto; padding:6px 10px; font-size:12px;" onchange="switchLiveRole(this.value)">
+          <option value="SPECTATOR">View: Spectator</option>
+          <option value="HOST_BOTH">Control: Both Teams</option>
+          <option value="A">Control: Team A</option>
+          <option value="B">Control: Team B</option>
+        </select>
+        <button class="btn-ghost" onclick="resetDraftMatch()" data-i18n="restartDraftBtn">Restart</button>
+        <button class="btn-ghost" onclick="goHome()" data-i18n="leaveBtn">Leave</button>
+      </div>
+    </div>
+
+    <div class="teams-banner">
+      <div class="team-box glass team-a" id="teamABox">
+        <div class="team-label" data-i18n="teamALabel">TEAM A</div>
+        <div class="team-name" id="lobbyTeamAName">Team Alpha</div>
+      </div>
+
+      <div class="turn-indicator glass">
+        <div class="turn-phase" id="turnPhaseText">BAN PHASE</div>
+        <div class="turn-actor" id="turnActorText">Team Alpha's Turn</div>
+      </div>
+
+      <div class="team-box glass team-b" id="teamBBox" style="text-align:right;">
+        <div class="team-label" data-i18n="teamBLabel">TEAM B</div>
+        <div class="team-name" id="lobbyTeamBName">Team Omega</div>
+      </div>
+    </div>
+
+    <div class="modes-grid" id="lobbyModesGrid"></div>
+
+    <div class="bottom-panels">
+      <div class="panel-card glass">
+        <div class="panel-title" data-i18n="selectedLineupTitle">Match Lineup (Picked & Decider Modes)</div>
+        <div class="log-list" id="lineupList"></div>
+      </div>
+
+      <div class="panel-card glass">
+        <div class="panel-title" data-i18n="draftLogTitle">Veto History</div>
+        <div class="log-list" id="draftLogList"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const CLASSIC_MODES = [
+    "Sword",
+    "Axe",
+    "NethPot",
+    "Diamond Pot",
+    "Crystal",
+    "UHC",
+    "SMP",
+    "Shieldless UHC"
+  ];
+
+  const I18N = {
+    en: {
+      heroBadge: "1.9+ Competitive Mode Veto",
+      heroTitle: "Tournament Mode Draft",
+      heroSub: "Configure classic or custom modes, enter as an organizer spectator or captain, and run clean Bo1, Bo3, or Bo5 vetoes.",
+      createLobbyBtn: "Create Lobby",
+      quickPracticeBtn: "Instant Local Draft",
+      joinAsLabel: "Join existing lobby as",
+      roleTeamA: "Team A",
+      roleTeamB: "Team B",
+      roleSpectator: "Spectator",
+      joinBtn: "Join",
+      setupTitle: "Configure Tournament Lobby",
+      backBtn: "Back",
+      teamAInputLabel: "Team / Player A",
+      teamBInputLabel: "Team / Player B",
+      formatLabel: "Series Format",
+      creatorRoleLabel: "Your Role in Lobby",
+      creatorSpectatorOpt: "Spectator / Organizer (Watch only)",
+      creatorHostBothOpt: "Host Control (Click for both teams)",
+      creatorTeamAOpt: "Captain — Team A",
+      creatorTeamBOpt: "Captain — Team B",
+      firstTurnLabel: "First Action",
+      teamAFirstOpt: "Team A starts",
+      teamBFirstOpt: "Team B starts",
+      coinFlipOpt: "Random Coin Flip",
+      modePoolLabel: "Active Modes Pool (Classic Default + Custom)",
+      resetDefaultsBtn: "Restore Classic Modes",
+      addModeBtn: "+ Add Mode",
+      launchLobbyBtn: "Create & Open Lobby",
+      roomCodeLabel: "ROOM CODE:",
+      copyBtn: "Copy",
+      restartDraftBtn: "Restart",
+      leaveBtn: "Leave",
+      teamALabel: "TEAM A",
+      teamBLabel: "TEAM B",
+      selectedLineupTitle: "Match Lineup (Picked & Decider Modes)",
+      draftLogTitle: "Veto History",
+      availableStatus: "Available Mode",
+      bannedBy: "Banned by",
+      pickedBy: "Picked by",
+      deciderMode: "Decider Mode",
+      banPhase: "BAN PHASE",
+      pickPhase: "PICK PHASE",
+      draftComplete: "DRAFT COMPLETE",
+      turnSuffix: "'s Turn",
+      readyToPlay: "All modes locked",
+      copiedToast: "Room code copied!",
+      minModesError: "Keep at least 3 modes in the pool.",
+      duplicateModeError: "This mode is already in the pool.",
+      roomNotFound: "Room not found in this browser session.",
+      spectatorAlert: "You are in Spectator mode — watching live."
+    },
+    ru: {
+      heroBadge: "Турнирный драфт режимов 1.9+",
+      heroTitle: "Драфт режимов матча",
+      heroSub: "Настраивайте классические и свои режимы, заходите как зритель-организатор или капитан и проводите пики и баны Bo1, Bo3 или Bo5.",
+      createLobbyBtn: "Создать лобби",
+      quickPracticeBtn: "Быстрый локальный драфт",
+      joinAsLabel: "Войти в существующее лобби как",
+      roleTeamA: "Команда A",
+      roleTeamB: "Команда B",
+      roleSpectator: "Зритель",
+      joinBtn: "Войти",
+      setupTitle: "Настройка турнирного лобби",
+      backBtn: "Назад",
+      teamAInputLabel: "Команда / Игрок A",
+      teamBInputLabel: "Команда / Игрок B",
+      formatLabel: "Формат серии",
+      creatorRoleLabel: "Ваша роль при входе",
+      creatorSpectatorOpt: "Зритель / Создатель (Только наблюдение)",
+      creatorHostBothOpt: "Управление хоста (За обе команды)",
+      creatorTeamAOpt: "Капитан — Команда A",
+      creatorTeamBOpt: "Капитан — Команда B",
+      firstTurnLabel: "Первый ход",
+      teamAFirstOpt: "Начинает Команда A",
+      teamBFirstOpt: "Начинает Команда B",
+      coinFlipOpt: "Случайный жребий",
+      modePoolLabel: "Пул режимов (Классика по умолчанию + свои)",
+      resetDefaultsBtn: "Вернуть классику",
+      addModeBtn: "+ Добавить режим",
+      launchLobbyBtn: "Создать и открыть лобби",
+      roomCodeLabel: "КОД КОМНАТЫ:",
+      copyBtn: "Копировать",
+      restartDraftBtn: "Заново",
+      leaveBtn: "Выйти",
+      teamALabel: "КОМАНДА A",
+      teamBLabel: "КОМАНДА B",
+      selectedLineupTitle: "Итоговые режимы матча (Пики и Десайдер)",
+      draftLogTitle: "История банов и пиков",
+      availableStatus: "Доступный режим",
+      bannedBy: "Забанил:",
+      pickedBy: "Выбрал:",
+      deciderMode: "Решающий режим",
+      banPhase: "ФАЗА БАНА",
+      pickPhase: "ФАЗА ПИКА",
+      draftComplete: "ДРАФТ ЗАВЕРШЁН",
+      turnSuffix: " — ход",
+      readyToPlay: "Все режимы определены",
+      copiedToast: "Код комнаты скопирован!",
+      minModesError: "Оставьте минимум 3 режима в пуле.",
+      duplicateModeError: "Такой режим уже есть в списке.",
+      roomNotFound: "Комната не найдена в текущей сессии.",
+      spectatorAlert: "Вы в режиме зрителя — только просмотр."
+    }
+  };
+
+  let currentLang = "en";
+  let soundEnabled = true;
+  let joinRole = "A";
+  let setupModes = [...CLASSIC_MODES];
+  let currentRoom = null;
+  let myRole = "SPECTATOR";
+
+  // Subtle Web Audio synthesizer (no external files)
+  function playTone(type) {
+    if (!soundEnabled) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === "ban") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(220, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(130, ctx.currentTime + 0.16);
+      } else if (type === "pick") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(440, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.16);
+      } else {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(520, ctx.currentTime);
+      }
+
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.18);
+    } catch (e) {}
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById("soundToggleBtn").textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
+  }
+
+  function toggleLang() {
+    currentLang = currentLang === "en" ? "ru" : "en";
+    applyTranslations();
+    if (document.getElementById("view-setup").classList.contains("active")) renderSetupModes();
+    if (document.getElementById("view-lobby").classList.contains("active")) renderLobby();
+  }
+
+  function applyTranslations() {
+    const dict = I18N[currentLang];
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const key = el.getAttribute("data-i18n");
+      if (dict[key]) el.textContent = dict[key];
+    });
+    document.getElementById("newModeInput").placeholder = currentLang === "en"
+      ? "Add custom mode name (e.g. Spear, Mace, Bridge)..."
+      : "Введите название своего режима (напр. Spear, Mace)...";
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  function switchView(viewId) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById(viewId).classList.add("active");
+  }
+
+  function goHome() {
+    switchView("view-home");
+  }
+
+  function selectJoinRole(role) {
+    joinRole = role;
+    document.querySelectorAll("#joinRoleSelector .role-chip").forEach(chip => {
+      chip.classList.toggle("active", chip.getAttribute("data-role") === role);
+    });
+  }
+
+  function openSetup() {
+    renderSetupModes();
+    switchView("view-setup");
+  }
+
+  function renderSetupModes() {
+    const container = document.getElementById("setupModeTags");
+    container.innerHTML = "";
+    setupModes.forEach((mode, idx) => {
+      const isCustom = !CLASSIC_MODES.includes(mode);
+      const tag = document.createElement("div");
+      tag.className = "mode-tag" + (isCustom ? " custom-badge" : "");
+      tag.innerHTML = `
+        <span>${escapeHtml(mode)}</span>
+        <button class="remove-mode-btn" title="Remove mode" onclick="removeSetupMode(${idx})">×</button>
+      `;
+      container.appendChild(tag);
+    });
+  }
+
+  function addCustomMode() {
+    const input = document.getElementById("newModeInput");
+    const val = input.value.trim();
+    if (!val) return;
+    if (setupModes.some(m => m.toLowerCase() === val.toLowerCase())) {
+      showToast(I18N[currentLang].duplicateModeError);
+      return;
+    }
+    setupModes.push(val);
+    input.value = "";
+    renderSetupModes();
+    playTone("click");
+  }
+
+  function removeSetupMode(index) {
+    if (setupModes.length <= 3) {
+      showToast(I18N[currentLang].minModesError);
+      return;
+    }
+    setupModes.splice(index, 1);
+    renderSetupModes();
+  }
+
+  function resetDefaultModes() {
+    setupModes = [...CLASSIC_MODES];
+    renderSetupModes();
+  }
+
+  function generateRoomCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 6; i++) {
+      code += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return code;
+  }
+
+  function buildDraftSequence(totalModes, format, firstTeam) {
+    const secondTeam = firstTeam === "A" ? "B" : "A";
+    const order = [firstTeam, secondTeam];
+    const targetPicked = format === "BO1" ? 0 : (format === "BO3" ? 2 : 4);
+    const totalNeededForSeries = format === "BO1" ? 1 : (format === "BO3" ? 3 : 5);
+
+    const steps = [];
+    let remaining = totalModes;
+    let turnIdx = 0;
+
+    if (format === "BO1") {
+      while (remaining > 1) {
+        steps.push({ type: "BAN", team: order[turnIdx % 2] });
+        remaining--;
+        turnIdx++;
+      }
+      return steps;
+    }
+
+    // For Bo3 / Bo5: initial bans if pool > series length, then picks, then remaining bans down to 1 decider
+    const totalBans = Math.max(0, totalModes - totalNeededForSeries);
+    const initialBans = totalBans >= 2 ? 2 : totalBans;
+
+    for (let i = 0; i < initialBans; i++) {
+      steps.push({ type: "BAN", team: order[turnIdx % 2] });
+      remaining--;
+      turnIdx++;
+    }
+
+    const actualPicks = Math.min(targetPicked, Math.max(0, remaining - 1));
+    for (let i = 0; i < actualPicks; i++) {
+      steps.push({ type: "PICK", team: order[turnIdx % 2] });
+      remaining--;
+      turnIdx++;
+    }
+
+    while (remaining > 1) {
+      steps.push({ type: "BAN", team: order[turnIdx % 2] });
+      remaining--;
+      turnIdx++;
+    }
+
+    return steps;
+  }
+
+  function createLobby() {
+    if (setupModes.length < 3) {
+      showToast(I18N[currentLang].minModesError);
+      return;
+    }
+
+    const teamA = document.getElementById("teamAInput").value.trim() || "Team Alpha";
+    const teamB = document.getElementById("teamBInput").value.trim() || "Team Omega";
+    const format = document.getElementById("formatSelect").value;
+    const creatorRole = document.getElementById("creatorRoleSelect").value;
+    let firstTurn = document.getElementById("firstTurnSelect").value;
+    if (firstTurn === "COIN") {
+      firstTurn = Math.random() < 0.5 ? "A" : "B";
+    }
+
+    const code = generateRoomCode();
+    const steps = buildDraftSequence(setupModes.length, format, firstTurn);
+
+    currentRoom = {
+      code,
+      teamA,
+      teamB,
+      format,
+      firstTurn,
+      modes: setupModes.map(name => ({
+        name,
+        isCustom: !CLASSIC_MODES.includes(name),
+        status: "OPEN",
+        by: null,
+        order: null
+      })),
+      steps,
+      stepIndex: 0,
+      logs: []
+    };
+
+    myRole = creatorRole;
+    saveRoomToStorage(currentRoom);
+    document.getElementById("switchRoleLive").value = myRole;
+    renderLobby();
+    switchView("view-lobby");
+    playTone("pick");
+  }
+
+  function quickDemo() {
+    setupModes = [...CLASSIC_MODES];
+    document.getElementById("creatorRoleSelect").value = "HOST_BOTH";
+    createLobby();
+  }
+
+  function saveRoomToStorage(room) {
+    try {
+      localStorage.setItem("mckitpick_room_" + room.code, JSON.stringify(room));
+    } catch (e) {}
+  }
+
+  function joinRoom() {
+    const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+    if (!code) return;
+    const raw = localStorage.getItem("mckitpick_room_" + code);
+    if (!raw) {
+      showToast(I18N[currentLang].roomNotFound);
+      return;
+    }
+    currentRoom = JSON.parse(raw);
+    myRole = joinRole;
+    document.getElementById("switchRoleLive").value = myRole;
+    renderLobby();
+    switchView("view-lobby");
+  }
+
+  function switchLiveRole(newRole) {
+    myRole = newRole;
+    renderLobby();
+  }
+
+  function copyRoomCode() {
+    if (!currentRoom) return;
+    navigator.clipboard?.writeText(currentRoom.code);
+    showToast(I18N[currentLang].copiedToast);
+  }
+
+  function resetDraftMatch() {
+    if (!currentRoom) return;
+    currentRoom.modes.forEach(m => {
+      m.status = "OPEN";
+      m.by = null;
+      m.order = null;
+    });
+    currentRoom.stepIndex = 0;
+    currentRoom.logs = [];
+    saveRoomToStorage(currentRoom);
+    renderLobby();
+  }
+
+  function handleModeClick(idx) {
+    if (!currentRoom) return;
+    const isFinished = currentRoom.stepIndex >= currentRoom.steps.length;
+    if (isFinished) return;
+
+    const currentStep = currentRoom.steps[currentRoom.stepIndex];
+
+    if (myRole === "SPECTATOR") {
+      showToast(I18N[currentLang].spectatorAlert);
+      return;
+    }
+
+    if (myRole !== "HOST_BOTH" && myRole !== currentStep.team) {
+      return;
+    }
+
+    const modeObj = currentRoom.modes[idx];
+    if (modeObj.status !== "OPEN") return;
+
+    const actorName = currentStep.team === "A" ? currentRoom.teamA : currentRoom.teamB;
+
+    if (currentStep.type === "BAN") {
+      modeObj.status = "BANNED";
+      modeObj.by = actorName;
+      playTone("ban");
+    } else {
+      modeObj.status = "PICKED";
+      modeObj.by = actorName;
+      modeObj.order = currentRoom.logs.filter(l => l.type === "PICK").length + 1;
+      playTone("pick");
+    }
+
+    currentRoom.logs.push({
+      type: currentStep.type,
+      team: actorName,
+      mode: modeObj.name
+    });
+
+    currentRoom.stepIndex++;
+
+    // Auto-assign last remaining mode as Decider
+    if (currentRoom.stepIndex >= currentRoom.steps.length) {
+      const remainingOpen = currentRoom.modes.find(m => m.status === "OPEN");
+      if (remainingOpen) {
+        remainingOpen.status = "DECIDER";
+        remainingOpen.order = currentRoom.logs.filter(l => l.type === "PICK").length + 1;
+      }
+    }
+
+    saveRoomToStorage(currentRoom);
+    renderLobby();
+  }
+
+  function renderLobby() {
+    if (!currentRoom) return;
+    const dict = I18N[currentLang];
+
+    document.getElementById("lobbyCodeDisplay").textContent = currentRoom.code;
+    document.getElementById("lobbyTeamAName").textContent = currentRoom.teamA;
+    document.getElementById("lobbyTeamBName").textContent = currentRoom.teamB;
+
+    const roleBadge = document.getElementById("currentRoleBadge");
+    roleBadge.className = "role-badge" + (myRole === "SPECTATOR" ? " spectator" : "");
+    if (myRole === "SPECTATOR") roleBadge.textContent = currentLang === "en" ? "Spectator Mode" : "Режим зрителя";
+    else if (myRole === "HOST_BOTH") roleBadge.textContent = currentLang === "en" ? "Host Control" : "Управление хоста";
+    else roleBadge.textContent = myRole === "A" ? currentRoom.teamA : currentRoom.teamB;
+
+    const isFinished = currentRoom.stepIndex >= currentRoom.steps.length;
+    const teamABox = document.getElementById("teamABox");
+    const teamBBox = document.getElementById("teamBBox");
+    const phaseEl = document.getElementById("turnPhaseText");
+    const actorEl = document.getElementById("turnActorText");
+
+    teamABox.classList.remove("active-turn");
+    teamBBox.classList.remove("active-turn");
+
+    if (isFinished) {
+      phaseEl.textContent = dict.draftComplete;
+      actorEl.textContent = dict.readyToPlay;
+    } else {
+      const step = currentRoom.steps[currentRoom.stepIndex];
+      const activeTeamName = step.team === "A" ? currentRoom.teamA : currentRoom.teamB;
+      phaseEl.textContent = step.type === "BAN" ? dict.banPhase : dict.pickPhase;
+      phaseEl.style.color = step.type === "BAN" ? "#fca5a5" : "#6ee7b7";
+      actorEl.textContent = currentLang === "en"
+        ? `${activeTeamName}${dict.turnSuffix}`
+        : `${dict.turnSuffix}: ${activeTeamName}`;
+
+      if (step.team === "A") teamABox.classList.add("active-turn");
+      else teamBBox.classList.add("active-turn");
+    }
+
+    const canActNow = !isFinished && (
+      myRole === "HOST_BOTH" ||
+      (myRole !== "SPECTATOR" && myRole === currentRoom.steps[currentRoom.stepIndex].team)
+    );
+
+    const grid = document.getElementById("lobbyModesGrid");
+    grid.innerHTML = "";
+
+    currentRoom.modes.forEach((m, idx) => {
+      const card = document.createElement("div");
+      let cls = "mode-card";
+      if (m.status === "BANNED") cls += " banned disabled";
+      else if (m.status === "PICKED") cls += " picked disabled";
+      else if (m.status === "DECIDER") cls += " decider disabled";
+      else if (canActNow) cls += " selectable";
+      else cls += " disabled";
+
+      card.className = cls;
+      card.onclick = () => handleModeClick(idx);
+
+      let statusHtml = `<span class="status-open">${dict.availableStatus}</span>`;
+      if (m.status === "BANNED") {
+        statusHtml = `<span class="status-banned">${dict.bannedBy} ${escapeHtml(m.by)}</span>`;
+      } else if (m.status === "PICKED") {
+        statusHtml = `<span class="status-picked">#${m.order} • ${dict.pickedBy} ${escapeHtml(m.by)}</span>`;
+      } else if (m.status === "DECIDER") {
+        statusHtml = `<span class="status-decider">#${m.order} • ${dict.deciderMode}</span>`;
+      }
+
+      const tagLabel = m.isCustom ? "CUSTOM" : "CLASSIC";
+
+      card.innerHTML = `
+        <div class="mode-card-top">
+          <div class="mode-title">${escapeHtml(m.name)}</div>
+          <span class="mode-tag-pill">${tagLabel}</span>
+        </div>
+        <div class="mode-status-bar">${statusHtml}</div>
+      `;
+      grid.appendChild(card);
+    });
+
+    // Render Lineup
+    const lineupEl = document.getElementById("lineupList");
+    const chosenModes = currentRoom.modes
+      .filter(m => m.status === "PICKED" || m.status === "DECIDER")
+      .sort((a, b) => (a.order || 99) - (b.order || 99));
+
+    lineupEl.innerHTML = chosenModes.length
+      ? chosenModes.map(m => `
+          <div class="log-item">
+            <strong>#${m.order} ${escapeHtml(m.name)}</strong>
+            <span style="color:${m.status === 'DECIDER' ? '#fcd34d' : '#6ee7b7'}; font-weight:600;">
+              ${m.status === "DECIDER" ? dict.deciderMode : escapeHtml(m.by)}
+            </span>
+          </div>
+        `).join("")
+      : `<div class="log-item" style="color:var(--text-muted);">—</div>`;
+
+    // Render Veto History
+    const logEl = document.getElementById("draftLogList");
+    logEl.innerHTML = currentRoom.logs.length
+      ? currentRoom.logs.slice().reverse().map(l => `
+          <div class="log-item">
+            <span><strong>${escapeHtml(l.team)}</strong> → ${escapeHtml(l.mode)}</span>
+            <span style="color:${l.type === 'BAN' ? '#fca5a5' : '#6ee7b7'}; font-weight:700;">${l.type}</span>
+          </div>
+        `).join("")
+      : `<div class="log-item" style="color:var(--text-muted);">—</div>`;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // Sync across tabs in same browser
+  window.addEventListener("storage", (e) => {
+    if (currentRoom && e.key === "mckitpick_room_" + currentRoom.code && e.newValue) {
+      currentRoom = JSON.parse(e.newValue);
+      renderLobby();
+    }
+  });
+
+  applyTranslations();
+</script>
+</body>
+</html>
